@@ -7,4 +7,4 @@ It has six screens and four sample product journeys: red wine, insulated water b
 - `Copilot.dc.html`: the full-screen interactive prototype
 
 The four sample journeys are scripted. Live AI classification of other descriptions only works inside Claude.
-[Read the PRD](PRD.md)
+Also, Read Prototype PRD : [Read the PRD](PRD.md)
