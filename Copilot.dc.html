@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/organic-c047d5d8-96ff-47e6-afd2-c5f1ece1b197/styles.css">
+<script src="_ds/organic-c047d5d8-96ff-47e6-afd2-c5f1ece1b197/_ds_bundle.js"></script>
+<style>body{margin:0;background:var(--color-bg)} a{color:var(--color-accent-700)} a:hover{color:var(--color-accent-800)} @keyframes hsspin{to{transform:rotate(360deg)}}</style>
+</helmet>
+<div style="font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);min-height:100%">
+
+<sc-if value="{{ showSwitcher }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 40px;background:var(--color-neutral-900);color:var(--color-neutral-100);font-size:13px">
+    <span style="margin-right:6px">Demo — load a sample product:</span>
+    <sc-for list="{{ demoChips }}" as="d" hint-placeholder-count="4">
+      <button onClick="{{ d.go }}" style="font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;cursor:pointer;border:1px solid var(--color-neutral-600);background:{{ d.bg }};color:{{ d.color }}">{{ d.name }}</button>
+    </sc-for>
+    <span style="margin-left:auto;color:var(--color-neutral-300)">Samples are scripted. Any other description is classified live by AI.</span>
+  </div>
+</sc-if>
+
+<header style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 40px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div style="width:30px;height:30px;border-radius:50%;background:var(--color-accent);box-shadow:10px 0 0 -2px var(--color-accent-2-400)"></div>
+    <span style="font-family:var(--font-heading);font-size:19px;margin-left:8px">AI HS-Code Classification Copilot</span>
+  </div>
+  <span class="tag tag-neutral" style="border:1px dashed var(--color-neutral-500)">Prototype — Sample Data</span>
+</header>
+
+<nav style="display:flex;align-items:center;gap:10px;padding:14px 40px;margin:0 24px;background:var(--color-neutral-100);border-radius:999px">
+  <sc-for list="{{ steps }}" as="s" hint-placeholder-count="6">
+    <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+      <div style="width:26px;height:26px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:{{ s.bg }};color:{{ s.color }};border:1.5px solid {{ s.border }}">{{ s.dot }}</div>
+      <div style="display:flex;flex-direction:column;line-height:1.15;min-width:0">
+        <span style="font-size:13px;white-space:nowrap;color:{{ s.lc }};font-weight:{{ s.w }}">{{ s.label }}</span>
+        <span style="font-size:10.5px;color:var(--color-neutral-600)">{{ s.opt }}</span>
+      </div>
+      <div style="flex:1;height:2px;border-radius:2px;background:var(--color-neutral-300);min-width:6px;opacity:{{ s.line }}"></div>
+    </div>
+  </sc-for>
+</nav>
+
+<main style="padding:40px 48px 56px">
+<sc-if value="{{ isBusy }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;padding:14px 22px;border-radius:999px;background:var(--color-accent-2-100);color:var(--color-accent-2-900);font-size:14px">{{ spinner }}<span style="font-weight:600">{{ busy }}</span><span style="margin-left:auto;font-size:12.5px">AI-generated · usually a few seconds</span></div>
+</sc-if>
+<sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;padding:12px 14px 12px 22px;border-radius:999px;background:var(--color-accent-100);color:var(--color-accent-800);font-size:14px"><span style="flex:1">{{ error }}</span><sc-if value="{{ canRetry }}" hint-placeholder-val="{{ false }}"><button class="btn btn-secondary" style="background:var(--color-neutral-100)" onClick="{{ retry }}">Try again</button></sc-if></div>
+</sc-if>
+
+<!-- 1 · INPUT -->
+<sc-if value="{{ isInput }}" hint-placeholder-val="{{ true }}">
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:26px;max-width:720px">
+      <div>
+        <h1 style="margin:0 0 10px">Classify your product</h1>
+        <p style="margin:0;font-size:16px;color:var(--color-neutral-700);max-width:580px;text-wrap:pretty">Describe the product in your own words. We'll work out what it is, ask only the questions that matter for that kind of product, then suggest up to three HS codes.</p>
+      </div>
+      <div class="field">
+        <label>Product description <span style="color:var(--color-accent-700)">· required</span></label>
+        <textarea class="input" style="min-height:120px;border-radius:var(--radius-lg);padding:14px 20px;font-size:16px;line-height:1.5" placeholder="Paste a product description or one supplier-invoice line item." value="{{ desc }}" onChange="{{ onDesc }}"></textarea>
+        <div style="font-size:12.5px;color:var(--color-neutral-700);margin-top:8px;padding-left:20px">What it is, what it's made of, how it's built or used. Anything that matters and is missing, we'll ask about.</div>
+      </div>
+      
+      <div class="field">
+        <label>Trade direction <span style="color:var(--color-accent-700)">· required</span></label>
+        <div class="seg" style="background:var(--color-neutral-100)">
+          <label class="seg-opt" style="padding:9px 22px;font-size:14px"><input type="radio" name="{{ radioName }}" checked="{{ isImport }}" onChange="{{ setImport }}">Import</label>
+          <label class="seg-opt" style="padding:9px 22px;font-size:14px"><input type="radio" name="{{ radioName }}" checked="{{ isExport }}" onChange="{{ setExport }}">Export</label>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="field" style="position:relative">
+          <label>Destination country <span style="color:var(--color-accent-700)">· required</span></label>
+          <input class="input" style="min-height:42px" placeholder="Search countries…" value="{{ destQ }}" onChange="{{ onDestQ }}" onFocus="{{ openDest }}" onBlur="{{ closeDest }}">
+          <sc-if value="{{ destOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;left:0;right:0;top:100%;margin-top:6px;background:var(--color-neutral-100);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);max-height:240px;overflow:auto;padding:6px;z-index:5">
+              <sc-for list="{{ destList }}" as="c" hint-placeholder-count="5">
+                <div onMouseDown="{{ c.pick }}" style="padding:8px 14px;border-radius:12px;cursor:pointer;font-size:14px" style-hover="background:var(--color-accent-100)">{{ c.name }}</div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <div class="field" style="position:relative">
+          <label>Country of origin <span style="color:var(--color-neutral-600)">· optional</span></label>
+          <input class="input" style="min-height:42px" placeholder="Search countries…" value="{{ originQ }}" onChange="{{ onOriginQ }}" onFocus="{{ openOrigin }}" onBlur="{{ closeOrigin }}">
+          <sc-if value="{{ originOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;left:0;right:0;top:100%;margin-top:6px;background:var(--color-neutral-100);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);max-height:240px;overflow:auto;padding:6px;z-index:5">
+              <sc-for list="{{ originList }}" as="c" hint-placeholder-count="5">
+                <div onMouseDown="{{ c.pick }}" style="padding:8px 14px;border-radius:12px;cursor:pointer;font-size:14px" style-hover="background:var(--color-accent-100)">{{ c.name }}</div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;margin-top:4px">
+        <button class="btn btn-primary" style="font-size:16px;padding:12px 28px" disabled="{{ cantStart }}" onClick="{{ start }}">{{ startLabel }}</button>
+        <span style="font-size:13px;color:var(--color-neutral-700)">The AI may ask a few follow-up questions specific to your product.</span>
+      </div>
+    </div>
+    <aside class="card" style="padding:26px;gap:14px">
+      <div class="card-kicker" style="color:var(--color-accent-700)">How it works</div>
+      <div style="display:flex;flex-direction:column;gap:14px;font-size:14px">
+        <div style="display:flex;gap:12px"><span style="width:24px;height:24px;flex:none;border-radius:50%;background:var(--color-accent-2-200);color:var(--color-accent-2-800);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">1</span><span>We read your description and recognise the kind of product.</span></div>
+        <div style="display:flex;gap:12px"><span style="width:24px;height:24px;flex:none;border-radius:50%;background:var(--color-accent-2-200);color:var(--color-accent-2-800);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">2</span><span>We ask only what's missing for that product — sometimes nothing.</span></div>
+        <div style="display:flex;gap:12px"><span style="width:24px;height:24px;flex:none;border-radius:50%;background:var(--color-accent-2-200);color:var(--color-accent-2-800);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">3</span><span>You check the answers, then compare up to three suggested codes.</span></div>
+      </div>
+      <p style="margin:6px 0 0;font-size:12.5px;color:var(--color-neutral-700)">Suggestions are guidance, not a legally binding customs determination.</p>
+    </aside>
+  </div>
+</sc-if>
+
+<!-- 2 · CLARIFY -->
+<sc-if value="{{ isClarify }}" hint-placeholder-val="{{ false }}">
+  <div style="display:grid;grid-template-columns:320px minmax(0,1fr);gap:48px;align-items:start">
+    <aside class="card" style="padding:24px;gap:16px">
+      <div class="card-kicker" style="color:var(--color-accent-700)">Your product</div>
+      <p style="margin:0;font-size:15px;line-height:1.5">“{{ desc }}”</p>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:12px;color:var(--color-neutral-700)">Recognised as</span>
+        <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="tag tag-accent-2" style="font-size:13px;padding:4px 12px">{{ category }}</span></div>
+        <span style="font-size:12.5px;color:var(--color-neutral-700)">Likely HS chapter {{ chapter }} · {{ chapterName }}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;color:var(--color-neutral-700)">Already known — won't be asked</span>
+        <sc-for list="{{ known }}" as="k" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;gap:10px;font-size:13.5px">
+            <span style="width:18px;height:18px;flex:none;border-radius:50%;background:var(--color-accent-2-500);color:var(--color-neutral-100);font-size:11px;display:flex;align-items:center;justify-content:center">✓</span>
+            <span style="color:var(--color-neutral-700);min-width:88px">{{ k.k }}</span><span style="font-weight:600">{{ k.v }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ hasAnswered }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:12px;color:var(--color-neutral-700)">Your answers so far</span>
+          <sc-for list="{{ answeredList }}" as="a" hint-placeholder-count="1">
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px">
+              <span style="width:18px;height:18px;flex:none;border-radius:50%;background:var(--color-accent);color:var(--color-neutral-100);font-size:11px;display:flex;align-items:center;justify-content:center">✓</span>
+              <span style="color:var(--color-neutral-700);min-width:88px">{{ a.q }}</span><span style="font-weight:600">{{ a.a }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <p style="margin:0;font-size:12.5px;color:var(--color-neutral-700);text-wrap:pretty">{{ notAsking }}</p>
+    </aside>
+
+    <div style="display:flex;flex-direction:column;gap:22px;max-width:720px">
+      <h2 style="margin:0">A few details will sharpen the suggestion.</h2>
+      <div style="background:var(--color-neutral-100);border-radius:calc(var(--radius-lg) * 1.15);padding:30px 32px;display:flex;flex-direction:column;gap:18px;box-shadow:var(--shadow-sm)">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+          <span style="font-size:13px;font-weight:700;color:var(--color-accent-700)">{{ qNum }}</span>
+          <span class="tag tag-accent-2">Asked for: {{ category }}</span>
+          <sc-if value="{{ hasAdapt }}" hint-placeholder-val="{{ false }}">
+            <span class="tag tag-accent">{{ adaptNote }}</span>
+          </sc-if>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px">{{ qText }}</h3>
+          <div style="font-size:14px;color:var(--color-neutral-700)">{{ qHint }}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px" role="radiogroup">
+          <sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+            <div onClick="{{ o.pick }}" role="radio" style="display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:var(--radius-md);cursor:pointer;border:1.5px solid {{ o.border }};background:{{ o.bg }}" style-hover="border-color:var(--color-accent-400)">
+              <span style="width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid {{ o.dotBorder }};background:{{ o.dotBg }};box-shadow:inset 0 0 0 4px var(--color-neutral-100)"></span>
+              <span style="font-size:15px;font-weight:600">{{ o.label }}</span>
+              <span style="font-size:13px;color:var(--color-neutral-700)">{{ o.hint }}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{ showOther }}" hint-placeholder-val="{{ false }}">
+            <input class="input" style="min-height:42px" placeholder="Describe it briefly, e.g. mandarin collar, no buttons" value="{{ other }}" onChange="{{ onOther }}">
+          </sc-if>
+        </div>
+        <div style="display:flex;gap:12px;padding:14px 18px;border-radius:var(--radius-md);background:var(--color-accent-2-100);color:var(--color-accent-2-900);font-size:13.5px">
+          <span style="font-weight:700;white-space:nowrap">Why this matters</span><span style="text-wrap:pretty">{{ qWhy }}</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn btn-secondary" onClick="{{ back }}">← {{ backLabel }}</button>
+        <span style="flex:1;font-size:13px;color:var(--color-neutral-700);text-align:right">We stop asking as soon as we have enough.</span>
+        <button class="btn btn-primary" style="padding:11px 26px;font-size:15px" disabled="{{ cantContinue }}" onClick="{{ cont }}">{{ contLabel }} →</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<!-- 3 · REVIEW -->
+<sc-if value="{{ isReview }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:22px;max-width:860px">
+    <div>
+      <h1 style="margin:0 0 8px">Check your answers</h1>
+      <p style="margin:0;font-size:15px;color:var(--color-neutral-700)">Suggestions are based only on what's below. Changing an earlier answer may change which questions apply — we'll reassess and ask you to re-confirm anything that depends on it.</p>
+    </div>
+    <section class="card" style="padding:24px 28px;gap:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between"><span class="card-title">Product details</span><button class="btn btn-ghost" onClick="{{ toInput }}">Edit</button></div>
+      <p style="margin:0;font-size:15px">“{{ desc }}”</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;color:var(--color-neutral-700)">Extracted by AI · recognised as <strong>{{ category }}</strong></span>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ known }}" as="k" hint-placeholder-count="4"><span class="tag tag-neutral" style="font-size:12.5px;padding:4px 12px">{{ k.k }}: <strong style="margin-left:4px">{{ k.v }}</strong></span></sc-for>
+        </div>
+      </div>
+    </section>
+    <section class="card" style="padding:24px 28px;gap:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between"><span class="card-title">Trade context</span><button class="btn btn-ghost" onClick="{{ toInput }}">Edit</button></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;font-size:14px">
+        <div><div style="font-size:12px;color:var(--color-neutral-700)">Trade direction</div><div style="font-weight:600">{{ direction }}</div></div>
+        <div><div style="font-size:12px;color:var(--color-neutral-700)">Destination country</div><div style="font-weight:600">{{ dest }}</div></div>
+        <div><div style="font-size:12px;color:var(--color-neutral-700)">Country of origin</div><div style="font-weight:600">{{ originDisp }}</div></div>
+      </div>
+    </section>
+    <section class="card" style="padding:24px 28px;gap:4px">
+      <span class="card-title" style="margin-bottom:8px">Clarification answers</span>
+      <sc-if value="{{ noQuestions }}" hint-placeholder-val="{{ false }}">
+        <span style="font-size:14px;color:var(--color-neutral-700)">No questions were needed — your description covered everything that affects classification.</span>
+      </sc-if>
+      <sc-for list="{{ reviewRows }}" as="r" hint-placeholder-count="2">
+        <div style="display:flex;flex-direction:column;gap:12px;padding:14px 0;border-top:1px solid var(--color-divider)">
+          <div style="display:flex;align-items:center;gap:16px">
+            <span style="width:24px;height:24px;flex:none;border-radius:50%;background:var(--color-neutral-100);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">{{ r.n }}</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;color:var(--color-neutral-700)">{{ r.q }}</div>
+              <div style="font-size:15px;font-weight:600">{{ r.a }}</div>
+            </div>
+            <sc-if value="{{ r.hasDep }}" hint-placeholder-val="{{ false }}"><span class="tag tag-neutral">{{ r.depends }}</span></sc-if>
+            <sc-if value="{{ r.notEditing }}" hint-placeholder-val="{{ true }}"><button class="btn btn-ghost" onClick="{{ r.edit }}">Edit</button></sc-if>
+          </div>
+          <sc-if value="{{ r.editing }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-left:40px;padding:18px 20px;border-radius:var(--radius-lg);background:var(--color-neutral-100);display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <sc-for list="{{ editOptions }}" as="o" hint-placeholder-count="3">
+                  <button onClick="{{ o.pick }}" style="font:inherit;font-size:13.5px;padding:7px 16px;border-radius:999px;cursor:pointer;border:1.5px solid {{ o.border }};background:{{ o.bg }};color:var(--color-text)">{{ o.label }}</button>
+                </sc-for>
+              </div>
+              <div style="padding:12px 16px;border-radius:var(--radius-md);font-size:13.5px;background:{{ impactBg }};color:{{ impactColor }}"><strong>{{ impactTitle }}</strong> {{ impactText }}</div>
+              <div style="display:flex;gap:10px;justify-content:flex-end">
+                <button class="btn btn-secondary" onClick="{{ cancelEdit }}">Cancel</button>
+                <button class="btn btn-primary" onClick="{{ saveEdit }}">Save and reassess</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </section>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn btn-secondary" onClick="{{ backFromReview }}">← Back</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-primary" style="padding:11px 26px;font-size:15px" disabled="{{ cantSeeResults }}" onClick="{{ toResults }}">See suggestions →</button>
+    </div>
+  </div>
+</sc-if>
+
+<!-- 4 · RESULTS -->
+<sc-if value="{{ isResults }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0 0 8px">Suggested HS codes</h1>
+        <p style="margin:0;font-size:15px;color:var(--color-neutral-700)">Ranked by how well each fits your confirmed answers. Six-digit codes are shared internationally; national extensions vary by country.</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;padding:14px 22px;border-radius:999px;background:var(--color-accent-100);color:var(--color-accent-800);font-size:13.5px">
+      <strong style="white-space:nowrap">Illustrative sample data.</strong>
+      <span>Codes and references aren't verified against official tariffs. Suggestions are not legally binding customs determinations.</span>
+    </div>
+    <div class="card" style="padding:20px 26px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:28px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;color:var(--color-neutral-700)">Product · {{ category }}</span>
+        <span style="font-size:14.5px">“{{ desc }}”</span>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ allAttrs }}" as="k" hint-placeholder-count="5"><span class="tag tag-neutral">{{ k.k }}: <strong style="margin-left:4px">{{ k.v }}</strong></span></sc-for>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:14px">
+        <span style="font-size:12px;color:var(--color-neutral-700)">Trade context</span>
+        <span><strong>{{ direction }}</strong> to <strong>{{ dest }}</strong></span>
+        <span>Origin: <strong>{{ originDisp }}</strong></span>
+        <span>Nomenclature: <strong>HS 2022</strong></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px">
+        <span style="font-size:12px;color:var(--color-neutral-700)">Destination tariff · {{ dest }}</span>
+        <span>{{ natInfo }}</span>
+        <span style="color:var(--color-accent-700);font-weight:600">National extension not shown — no tariff data loaded.</span>
+      </div>
+    </div>
+    <sc-if value="{{ hasNote }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:12px 22px;border-radius:var(--radius-md);background:var(--color-neutral-100);font-size:13.5px;color:var(--color-neutral-800)">{{ resultNote }}</div>
+    </sc-if>
+    <sc-if value="{{ isInsufficient }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:22px 26px;border-radius:calc(var(--radius-lg) * 1.15);background:var(--color-accent-100);color:var(--color-accent-900)">
+        <div style="flex:1;min-width:280px"><div style="font-family:var(--font-heading);font-size:20px;margin-bottom:4px">We can't suggest a reliable code yet</div><div style="font-size:14px">{{ insufficientReason }}</div></div>
+        <button class="btn btn-secondary" style="background:var(--color-neutral-100)" onClick="{{ toReview }}">Edit answers</button>
+        <button class="btn btn-primary" onClick="{{ toSpecialist }}">Request specialist review</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasCands }}" hint-placeholder-val="{{ true }}">
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch">
+      <sc-for list="{{ cands }}" as="c" hint-placeholder-count="3">
+        <article style="display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:calc(var(--radius-lg) * 1.15);background:var(--color-neutral-100);box-shadow:var(--shadow-sm);border:2px solid {{ c.border }}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span style="font-size:13px;font-weight:700;color:var(--color-neutral-700)">#{{ c.rank }}</span>
+            <span class="{{ c.tagClass }}" style="font-size:12px;padding:4px 12px">{{ c.fitLabel }}</span>
+          </div>
+          <div>
+            <div style="font-family:var(--font-heading);font-size:38px;line-height:1;letter-spacing:.01em">{{ c.code }}</div>
+            <div style="display:flex;gap:6px;margin-top:14px">
+              <div style="flex:1;border-radius:14px;padding:8px 10px;background:var(--color-neutral-200)"><div style="font-size:17px;font-weight:700">{{ c.ch }}</div><div style="font-size:10.5px;color:var(--color-neutral-700)">Chapter</div></div>
+              <div style="flex:1;border-radius:14px;padding:8px 10px;background:var(--color-accent-2-200);color:var(--color-accent-2-900)"><div style="font-size:17px;font-weight:700">{{ c.hd }}</div><div style="font-size:10.5px">Heading {{ c.heading }}</div></div>
+              <div style="flex:1;border-radius:14px;padding:8px 10px;background:var(--color-accent-700);color:var(--color-neutral-100)"><div style="font-size:17px;font-weight:700">{{ c.sub }}</div><div style="font-size:10.5px">Subheading</div></div>
+              <div style="flex:1;border-radius:14px;padding:8px 10px;border:1.5px dashed var(--color-neutral-500);color:var(--color-neutral-700)"><div style="font-size:17px;font-weight:700">··</div><div style="font-size:10.5px">National</div></div>
+            </div>
+          </div>
+          <div style="font-size:15px;font-weight:600;line-height:1.35;text-wrap:pretty">{{ c.title }}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:12px;color:var(--color-neutral-700)">{{ c.whyHead }}</span>
+            <sc-for list="{{ c.why }}" as="w" hint-placeholder-count="2">
+              <div style="display:flex;gap:8px;font-size:13.5px;line-height:1.4"><span style="color:var(--color-accent-2-600);font-weight:700">•</span><span>{{ w }}</span></div>
+            </sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:12px;border-top:1px solid var(--color-divider)">
+            <span style="font-size:12px;color:var(--color-neutral-700)">Supporting references · sample, unverified</span>
+            <sc-for list="{{ c.refs }}" as="rf" hint-placeholder-count="2"><span style="font-size:12.5px;color:var(--color-accent-700);text-decoration:underline;text-underline-offset:3px">{{ rf }}</span></sc-for>
+          </div>
+          <button class="{{ c.selClass }}" style="width:100%" onClick="{{ c.pick }}">{{ c.selLabel }}</button>
+        </article>
+      </sc-for>
+    </div>
+    </sc-if>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 22px;border-radius:999px;background:var(--color-surface)">
+      <button class="btn btn-secondary" onClick="{{ toReview }}">Edit answers</button>
+      <button class="btn btn-secondary" onClick="{{ toSpecialist }}">Request specialist review</button>
+      <span style="flex:1;text-align:right;font-size:13px;color:var(--color-neutral-700)">{{ confirmHint }}</span>
+      <button class="btn btn-primary" style="padding:11px 26px;font-size:15px" disabled="{{ cantConfirm }}" onClick="{{ confirm }}">Confirm and save</button>
+    </div>
+  </div>
+</sc-if>
+
+<!-- 5 · SPECIALIST -->
+<sc-if value="{{ isSpecialistForm }}" hint-placeholder-val="{{ false }}">
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start;max-width:1100px">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div>
+        <h1 style="margin:0 0 8px">Request specialist review</h1>
+        <p style="margin:0;font-size:15px;color:var(--color-neutral-700)">A trade-compliance specialist can review the case below. Everything you've entered is included — add what you'd like them to look at.</p>
+      </div>
+      <section class="card" style="padding:22px 26px;gap:14px">
+        <span class="card-title">Case summary</span>
+        <div style="display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 18px;font-size:14px">
+          <span style="color:var(--color-neutral-700)">Product</span><span>“{{ desc }}”</span>
+          <span style="color:var(--color-neutral-700)">Recognised as</span><span>{{ category }}</span>
+          <span style="color:var(--color-neutral-700)">Trade context</span><span>{{ direction }} to {{ dest }} · origin {{ originDisp }}</span>
+          <span style="color:var(--color-neutral-700)">Answers</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ answerChips }}" as="k" hint-placeholder-count="2"><span class="tag tag-neutral">{{ k.k }}: <strong style="margin-left:4px">{{ k.v }}</strong></span></sc-for></div>
+          <span style="color:var(--color-neutral-700)">Reason</span><span>{{ escalation }}</span>
+          <span style="color:var(--color-neutral-700)">AI candidates</span>
+          <div style="display:flex;flex-direction:column;gap:4px"><sc-for list="{{ cands }}" as="c" hint-placeholder-count="3"><span><strong>{{ c.code }}</strong> · {{ c.fitLabel }}</span></sc-for></div>
+        </div>
+      </section>
+      <div class="field">
+        <label>What's your concern? <span style="color:var(--color-neutral-600)">· optional</span></label>
+        <textarea class="input" style="border-radius:var(--radius-lg);padding:14px 20px;min-height:110px" placeholder="e.g. Our supplier lists a different code; we only have the retail box, not the full spec sheet." value="{{ note }}" onChange="{{ onNote }}"></textarea>
+      </div>
+      <div style="display:flex;gap:12px">
+        <button class="btn btn-secondary" onClick="{{ toResults }}">← Back to suggestions</button>
+        <span style="flex:1"></span>
+        <button class="btn btn-primary" style="padding:11px 26px;font-size:15px" onClick="{{ submit }}">Submit request</button>
+      </div>
+    </div>
+    <aside class="card" style="padding:24px;gap:12px;background:var(--color-accent-2-100);color:var(--color-accent-2-900)">
+      <span class="card-title">Before you submit</span>
+      <p style="margin:0;font-size:13.5px">Submitting a request does <strong>not</strong> mean the classification has been reviewed or approved.</p>
+      <p style="margin:0;font-size:13.5px">Until a specialist responds, treat the AI suggestions as unverified.</p>
+      <p style="margin:0;font-size:13.5px">In this prototype nothing is sent — submission is simulated.</p>
+    </aside>
+  </div>
+</sc-if>
+
+<sc-if value="{{ isSubmitted }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:22px;max-width:760px">
+    <div style="width:64px;height:64px;border-radius:50%;background:var(--color-accent-2-200);color:var(--color-accent-2-800);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700">✓</div>
+    <div>
+      <h1 style="margin:0 0 8px">Request recorded</h1>
+      <p style="margin:0;font-size:16px;color:var(--color-neutral-700)">Your case is in the review queue. <strong style="color:var(--color-text)">No specialist has reviewed it yet</strong>, and nothing has been approved.</p>
+    </div>
+    <section class="card" style="padding:22px 26px;gap:10px">
+      <div style="display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 18px;font-size:14px">
+        <span style="color:var(--color-neutral-700)">Reference</span><span style="font-weight:600">SAMPLE-RQ-0042</span>
+        <span style="color:var(--color-neutral-700)">Status</span><span><span class="tag tag-accent">Awaiting review</span></span>
+        <span style="color:var(--color-neutral-700)">Product</span><span>“{{ desc }}”</span>
+        <span style="color:var(--color-neutral-700)">Your note</span><span>{{ noteDisp }}</span>
+      </div>
+    </section>
+    <div style="padding:14px 22px;border-radius:var(--radius-md);background:var(--color-accent-100);color:var(--color-accent-800);font-size:13.5px"><strong>Prototype:</strong> submission is simulated. No request was sent and no specialist will respond.</div>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-secondary" onClick="{{ toResults }}">Back to suggestions</button>
+      <button class="btn btn-primary" onClick="{{ newClass }}">Start a new classification</button>
+    </div>
+  </div>
+</sc-if>
+
+<!-- 6 · SAVED -->
+<sc-if value="{{ isSaved }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:22px;max-width:820px">
+    <div style="width:64px;height:64px;border-radius:50%;background:var(--color-accent);color:var(--color-neutral-100);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700">✓</div>
+    <div>
+      <h1 style="margin:0 0 8px">Classification saved</h1>
+      <p style="margin:0;font-size:16px;color:var(--color-neutral-700)">Here's the record of what you confirmed.</p>
+    </div>
+    <section class="card" style="padding:26px 28px;gap:18px">
+      <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap">
+        <div style="font-family:var(--font-heading);font-size:48px;line-height:1">{{ selCode }}</div>
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1">
+          <span style="font-size:12px;color:var(--color-neutral-700)">Selected HS code · six-digit subheading, HS 2022</span>
+          <span style="font-size:15px;font-weight:600">{{ selTitle }}</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px 18px;font-size:14px;padding-top:16px;border-top:1px solid var(--color-divider)">
+        <span style="color:var(--color-neutral-700)">Product</span><span>“{{ desc }}”</span>
+        <span style="color:var(--color-neutral-700)">Trade direction</span><span>{{ direction }}</span>
+        <span style="color:var(--color-neutral-700)">Destination country</span><span>{{ dest }}</span>
+        <span style="color:var(--color-neutral-700)">Country of origin</span><span>{{ originDisp }}</span>
+        <span style="color:var(--color-neutral-700)">National extension</span><span>Not included — no {{ dest }} tariff data loaded</span>
+      </div>
+    </section>
+    <div style="padding:14px 22px;border-radius:var(--radius-md);background:var(--color-accent-100);color:var(--color-accent-800);font-size:13.5px"><strong>Simulated save.</strong> No production database is connected. This record uses illustrative sample data and is not a customs determination.</div>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-primary" style="padding:11px 26px;font-size:15px" onClick="{{ newClass }}">Start a new classification</button>
+    </div>
+  </div>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;journey&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;wine&quot;,&quot;bottle&quot;,&quot;drone&quot;,&quot;tshirt&quot;],&quot;default&quot;:&quot;wine&quot;,&quot;tsType&quot;:&quot;'wine'|'bottle'|'drone'|'tshirt'&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;blank&quot;,&quot;input&quot;,&quot;q1&quot;,&quot;q2&quot;,&quot;q3&quot;,&quot;review&quot;,&quot;review-edit&quot;,&quot;results&quot;,&quot;specialist&quot;,&quot;submitted&quot;,&quot;saved&quot;],&quot;default&quot;:&quot;input&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;showSwitcher&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const COUNTRIES = ['Argentina','Australia','Austria','Bangladesh','Belgium','Brazil','Canada','Chile','China','Colombia','Czechia','Denmark','Egypt','Finland','France','Germany','Ghana','Greece','Hong Kong, China','India','Indonesia','Ireland','Israel','Italy','Japan','Kenya','Malaysia','Mexico','Morocco','Netherlands','New Zealand','Nigeria','Norway','Pakistan','Peru','Philippines','Poland','Portugal','Saudi Arabia','Singapore','South Africa','South Korea','Spain','Sri Lanka','Sweden','Switzerland','Taiwan','Thailand','Türkiye','United Arab Emirates','United Kingdom','United States','Vietnam'];
+
+const J = {
+  wine: { name: 'Red wine', desc: 'Red wine, 750 ml glass bottle, 13% alcohol by volume.', category: 'Wine of fresh grapes', chapter: '22', chapterName: 'Beverages, spirits & vinegar',
+    known: [['Product', 'Red wine'], ['Container', 'Glass bottle'], ['Volume', '750 ml'], ['Alcohol', '13% ABV']],
+    notAsking: 'Not asking about container size or alcohol strength — your description covers them.',
+    direction: 'Import', dest: 'Germany', origin: 'Chile', first: 'wine_type' },
+  bottle: { name: 'Insulated water bottle', desc: 'Stainless steel insulated water bottle, 750 ml, double-wall vacuum design.', category: 'Vacuum-insulated vessel', chapter: '96', chapterName: 'Miscellaneous manufactured articles',
+    known: [['Material', 'Stainless steel'], ['Capacity', '750 ml'], ['Construction', 'Double-wall vacuum'], ['Use', 'Drinking bottle']],
+    notAsking: 'Not asking about material, capacity or insulation — your description covers them.',
+    direction: 'Export', dest: 'United States', origin: 'Vietnam', first: 'bottle_elec' },
+  drone: { name: 'Camera drone', desc: 'Drone with integrated camera, GPS navigation and wireless communication capabilities.', category: 'Unmanned aircraft', chapter: '88', chapterName: 'Aircraft & spacecraft',
+    known: [['Type', 'Unmanned aircraft'], ['Camera', 'Integrated'], ['Navigation', 'GPS'], ['Comms', 'Wireless']],
+    notAsking: 'Not asking about camera, navigation or connectivity. Export-control status isn\u2019t assumed — it\u2019s separate from HS classification.',
+    direction: 'Import', dest: 'United Kingdom', origin: 'China', first: 'drone_mass' },
+  tshirt: { name: 'Cotton T-shirt', desc: "Men's 100% cotton knitted T-shirt.", category: 'Knitted upper-body garment', chapter: '61', chapterName: 'Apparel, knitted or crocheted',
+    known: [['Garment', 'T-shirt'], ['For', 'Men'], ['Fibre', '100% cotton'], ['Fabric', 'Knitted']],
+    notAsking: 'Not asking about fibre, knit vs. woven, or gender — your description covers them.',
+    direction: 'Export', dest: 'Japan', origin: 'Bangladesh', first: 'tshirt_neck' }
+};
+
+const Q = {
+  wine_type: { short: 'Still or sparkling', text: 'Is the wine still or sparkling?', hint: 'Check the label — sparkling wines usually say so.',
+    why: 'Sparkling wine has its own subheading within the wine heading, so this decides the six-digit code.',
+    options: [
+      { v: 'still', label: 'Still', hint: 'No noticeable bubbles', next: 'wine_flav' },
+      { v: 'sparkling', label: 'Sparkling', hint: 'e.g. Champagne, Prosecco, Cava', next: null },
+      { v: 'semi', label: 'Semi-sparkling', hint: 'Lightly fizzy, e.g. frizzante', next: 'wine_flav' },
+      { v: 'unsure', label: 'Not sure', hint: 'We\u2019ll keep both options open', next: 'wine_flav' }] },
+  wine_flav: { short: 'Added flavouring', text: 'Has anything been added to flavour the wine?', hint: 'Think herbs, spices, botanicals or aromatic extracts.',
+    why: 'Wine flavoured with plants or aromatic substances (like vermouth) is classified under a separate heading.',
+    options: [
+      { v: 'no', label: 'No', hint: 'Wine only', next: null },
+      { v: 'plants', label: 'Yes — plants or aromatics', hint: 'e.g. vermouth, mulled wine', next: null },
+      { v: 'unsure', label: 'Not sure', hint: '', next: null }] },
+  bottle_elec: { short: 'Electrical features', text: 'Does the bottle have any electrical or electronic features?', hint: 'Material, capacity and vacuum construction are already clear — this is the one open point.',
+    why: 'Built-in electronics (a UV-cleaning cap, a display) could move the product out of the vacuum-vessel heading.',
+    options: [
+      { v: 'no', label: 'No', hint: 'A plain vacuum bottle', next: null },
+      { v: 'yes', label: 'Yes', hint: 'e.g. UV-cleaning cap, temperature display', next: null },
+      { v: 'unsure', label: 'Not sure', hint: '', next: null }] },
+  drone_mass: { short: 'Max take-off mass', text: 'What is the drone\u2019s maximum take-off mass?', hint: 'Listed on the spec sheet or packaging as MTOM or take-off weight.',
+    why: 'Drone subheadings are divided by maximum take-off mass.',
+    options: [
+      { v: 'le250', label: '250 g or less', hint: '', next: 'drone_toy' },
+      { v: 'to7', label: 'Over 250 g, up to 7 kg', hint: 'Most consumer camera drones', next: 'drone_flight' },
+      { v: 'to25', label: 'Over 7 kg, up to 25 kg', hint: '', next: 'drone_flight' },
+      { v: 'to150', label: 'Over 25 kg, up to 150 kg', hint: '', next: 'drone_flight' },
+      { v: 'unsure', label: 'Not sure', hint: 'We\u2019ll show the likely range', next: 'drone_flight' }] },
+  drone_toy: { short: 'Designed as a toy', text: 'Is it designed and sold as a toy?', hint: 'For example, marketed for children\u2019s play rather than photography or hobby flying.',
+    why: 'Very light drones made for play can fall under toys instead of aircraft.',
+    options: [
+      { v: 'no', label: 'No', hint: 'Hobby, consumer or professional use', next: 'drone_flight' },
+      { v: 'yes', label: 'Yes', hint: 'Designed for children\u2019s play', next: 'drone_flight' },
+      { v: 'unsure', label: 'Not sure', hint: '', next: 'drone_flight' }] },
+  drone_flight: { short: 'Flight control', text: 'How is the drone designed to fly?', hint: 'GPS alone doesn\u2019t settle this — it\u2019s about whether it can fly without a pilot steering.',
+    why: 'Within each weight band, drones built only for remote-controlled flight have their own subheading.',
+    options: [
+      { v: 'remote', label: 'Remote-controlled only', hint: 'A pilot steers it throughout', next: null },
+      { v: 'auto', label: 'Can also fly on its own', hint: 'e.g. pre-programmed waypoint missions', next: null },
+      { v: 'unsure', label: 'Not sure', hint: '', next: null }] },
+  tshirt_neck: { short: 'Collar / opening', text: 'Does it have a collar or a buttoned front opening?', hint: 'Fibre, knit construction and gender are already clear.',
+    why: 'A knitted cotton top with a collar and front opening is classified as a shirt, not a T-shirt.',
+    options: [
+      { v: 'no', label: 'No', hint: 'Crew neck or V-neck', next: null },
+      { v: 'polo', label: 'Yes — polo style', hint: 'Collar with buttoned placket', next: null },
+      { v: 'other', label: 'Other', hint: 'Describe it', next: null },
+      { v: 'unsure', label: 'Not sure', hint: '', next: null }] }
+};
+
+const DEMO = { wine: { wine_type: 'still', wine_flav: 'no' }, bottle: { bottle_elec: 'no' }, drone: { drone_mass: 'to7', drone_flight: 'remote' }, tshirt: { tshirt_neck: 'no' } };
+const EDIT_DEMO = { wine: ['wine_type', 'sparkling'], bottle: ['bottle_elec', 'yes'], drone: ['drone_mass', 'le250'], tshirt: ['tshirt_neck', 'polo'] };
+const NAT = { 'Germany': 'EU Combined Nomenclature adds 2 digits (8-digit CN); TARIC adds 2 more for imports.', 'United States': 'The US tariff schedule adds 4 digits (10-digit HTS).', 'United Kingdom': 'The UK tariff adds digits to form a 10-digit commodity code for imports.', 'Japan': 'Japan\u2019s tariff adds 3 digits (9-digit statistical code).' };
+const STEP = { input: 1, clarify: 2, review: 3, results: 4, specialist: 5, saved: 6 };
+
+function lab(q, v) { const o = Q[q].options.find(o => o.v === v); return o ? o.label : v; }
+function pathFor(j, a) {
+  const p = []; let q = J[j].first;
+  while (q) { p.push(q); const v = a[q]; if (v === undefined) break; const o = Q[q].options.find(o => o.v === v); q = o ? o.next : null; }
+  return p;
+}
+function isComplete(j, a) { const p = pathFor(j, a); const last = p[p.length - 1]; if (a[last] === undefined) return false; const o = Q[last].options.find(o => o.v === a[last]); return !o.next; }
+function prune(j, a) { const p = pathFor(j, a), out = {}; p.forEach(q => { if (a[q] !== undefined) out[q] = a[q]; }); return out; }
+function recognize(d) {
+  const t = (d || '').toLowerCase();
+  if (/\bwine\b/.test(t)) return 'wine';
+  if (/drone|unmanned|uav/.test(t)) return 'drone';
+  if (/bottle|flask|tumbler/.test(t)) return 'bottle';
+  if (/t-?shirt|\btee\b/.test(t)) return 'tshirt';
+  return null;
+}
+
+function cands(j, a) {
+  const mk = (code, title, fit, why, refs) => ({ code, title, fit, why, refs });
+  if (j === 'wine') {
+    const t = a.wine_type, f = a.wine_flav;
+    const w21 = (fit, why) => mk('2204.21', 'Wine of fresh grapes (other than sparkling), in containers holding 2 l or less', fit, why, ['HS 2022 · Heading 22.04', 'Subheading 2204.21', 'Explanatory Notes to 22.04']);
+    const w10 = (fit, why) => mk('2204.10', 'Sparkling wine', fit, why, ['HS 2022 · Subheading 2204.10', 'Explanatory Notes to 22.04']);
+    const v10 = (fit, why) => mk('2205.10', 'Vermouth and other wine flavoured with plants or aromatic substances, in containers holding 2 l or less', fit, why, ['HS 2022 · Heading 22.05', 'Explanatory Notes to 22.05']);
+    if (t === 'sparkling') return [w10('strong', ['You answered “Sparkling”', 'Wine of fresh grapes — from your description']), w21('less', ['Applies only to wine that isn\u2019t sparkling', 'Kept as the closest neighbour if the answer changes'])];
+    if (f === 'plants') return [v10('strong', ['Flavoured with plants or aromatics (your answer)', '750 ml — within the 2 l container limit']), w21('less', ['Applies to unflavoured wine', 'Relevant if the flavouring turns out to be minor'])];
+    return [
+      w21(t === 'unsure' || f === 'unsure' ? 'possible' : 'strong', [t === 'unsure' ? 'Still vs. sparkling not confirmed' : 'You answered “' + lab('wine_type', t) + '”', '750 ml bottle — within the 2 l container limit', f === 'unsure' ? 'Flavouring not confirmed' : 'No added flavouring (your answer)']),
+      w10(t === 'unsure' ? 'possible' : 'less', ['Applies only if the wine is sparkling', t === 'unsure' ? 'You weren\u2019t sure — check the label' : 'You answered “' + lab('wine_type', t) + '”, so this is unlikely']),
+      v10(f === 'unsure' ? 'possible' : 'less', ['Applies only to wine flavoured with plants or aromatics', f === 'unsure' ? 'You weren\u2019t sure about flavouring' : 'You answered “No”, so this is unlikely'])];
+  }
+  if (j === 'bottle') {
+    const e = a.bottle_elec;
+    const vf = (fit, why) => mk('9617.00', 'Vacuum flasks and other vacuum vessels, complete; parts thereof other than glass inners', fit, why, ['HS 2022 · Heading 96.17', 'Explanatory Notes to 96.17']);
+    const ss = (fit, why) => mk('7323.93', 'Table, kitchen or other household articles of stainless steel', fit, why, ['HS 2022 · Subheading 7323.93', 'Chapter 73 Notes']);
+    const el = (fit, why) => mk('8543.70', 'Other electrical machines and apparatus having individual functions', fit, why, ['HS 2022 · Subheading 8543.70', 'Section XVI Notes']);
+    if (e === 'yes') return [vf('possible', ['Vacuum vessel (description)', 'Electronics present — which part gives the essential character needs confirming']), el('possible', ['May apply if the electronic function defines the product']), ss('less', ['Applies to steel household articles without vacuum insulation'])];
+    return [vf(e === 'unsure' ? 'possible' : 'strong', ['Double-wall vacuum construction (description)', 'Complete drinking bottle (description)', e === 'unsure' ? 'Electrical features not confirmed' : 'No electrical features (your answer)']),
+      ss('less', ['Applies to stainless steel household articles without vacuum insulation', 'Kept because it\u2019s the usual alternative for steel bottles']),
+      el(e === 'unsure' ? 'possible' : 'less', ['Relevant only if the bottle has built-in electronics'])];
+  }
+  if (j === 'drone') {
+    const m = a.drone_mass, fl = a.drone_flight, toy = a.drone_toy;
+    const band = { le250: '250 g or less', to7: 'over 250 g, up to 7 kg', to25: 'over 7 kg, up to 25 kg', to150: 'over 25 kg, up to 150 kg' };
+    const rc = { le250: '8806.21', to7: '8806.22', to25: '8806.23', to150: '8806.24' }, ot = { le250: '8806.91', to7: '8806.92', to25: '8806.93', to150: '8806.94' };
+    const refs = ['HS 2022 · Heading 88.06', 'Subheading notes — max take-off mass', 'Explanatory Notes to 88.06'];
+    const dr = (mass, remote, fit, why) => mk((remote ? rc : ot)[mass], (remote ? 'Unmanned aircraft for remote-controlled flight only' : 'Other unmanned aircraft') + ', max take-off mass ' + band[mass], fit, why, refs);
+    const remote = fl !== 'auto', flu = fl === 'unsure';
+    const camera = mk('8525.89', 'Television cameras, digital cameras and video camera recorders (other)', 'less', ['Would apply only to the camera on its own', 'A complete drone is classified as the aircraft'], ['HS 2022 · Subheading 8525.89']);
+    if (toy === 'yes') return [mk('9503.00', 'Other toys, including scale models', 'strong', ['Designed and sold as a toy (your answer)', '250 g or less (your answer)'], ['HS 2022 · Heading 95.03', 'Chapter 95 Notes']), dr('le250', remote, 'possible', ['Applies if it isn\u2019t treated as a toy'])];
+    if (m === 'unsure' || !m) return [dr('to7', remote, 'possible', ['Most camera drones with GPS fall in this weight band', 'Take-off mass not confirmed — check the spec sheet']), dr('le250', remote, 'possible', ['Applies if it weighs 250 g or less']), dr('to25', remote, 'less', ['Applies to heavier professional drones'])];
+    const out = [dr(m, remote, flu || toy === 'unsure' ? 'possible' : 'strong', ['Max take-off mass ' + band[m] + ' (your answer)', flu ? 'Flight control not confirmed' : (remote ? 'Remote-controlled flight only (your answer)' : 'Can fly autonomously (your answer)'), 'Unmanned aircraft with camera and GPS (description)']),
+      dr(m, !remote, flu ? 'possible' : 'less', [remote ? 'Applies if it can also fly pre-programmed routes' : 'Applies if a pilot must steer throughout', flu ? 'You weren\u2019t sure about flight control' : 'Kept because it\u2019s the same weight band'])];
+    out.push(m === 'le250' ? mk('9503.00', 'Other toys, including scale models', toy === 'unsure' ? 'possible' : 'less', ['Applies only if designed as a toy', toy === 'unsure' ? 'You weren\u2019t sure' : 'You answered “No”'], ['HS 2022 · Heading 95.03']) : camera);
+    return out;
+  }
+  const n = a.tshirt_neck;
+  const ts = (fit, why) => mk('6109.10', 'T-shirts, singlets and other vests, knitted or crocheted, of cotton', fit, why, ['HS 2022 · Heading 61.09', 'Explanatory Notes to 61.09']);
+  const sh = (fit, why) => mk('6105.10', 'Men\u2019s or boys\u2019 shirts, knitted or crocheted, of cotton', fit, why, ['HS 2022 · Heading 61.05', 'Explanatory Notes to 61.05']);
+  const pu = (fit, why) => mk('6110.20', 'Jerseys, pullovers, sweatshirts and similar articles, knitted, of cotton', fit, why, ['HS 2022 · Heading 61.10']);
+  if (n === 'polo') return [sh('strong', ['Collar with buttoned placket (your answer)', 'Knitted, 100% cotton, men\u2019s (description)']), ts('less', ['Applies to T-shirts without a collar or opening'])];
+  if (n === 'no') return [ts('strong', ['Knitted, 100% cotton (description)', 'No collar or front opening (your answer)']), sh('less', ['Applies only to shirts with a collar and front opening', 'Kept because it\u2019s the closest neighbour']), pu('less', ['Applies to heavier pullover-style tops, e.g. sweatshirts'])];
+  return [ts('possible', ['Knitted, 100% cotton (description)', 'Neckline not confirmed']), sh('possible', ['Applies if it has a collar and front opening']), pu('less', ['Applies to heavier pullover-style tops'])];
+}
+
+const FIT = { strong: ['Strong match', 'tag tag-accent-2'], possible: ['Possible — needs confirming', 'tag tag-accent'], less: ['Less likely — for comparison', 'tag tag-neutral'] };
+const MAXQ = 4;
+const SYS = 'You are the reasoning engine of an HS-code classification assistant for importers and exporters. Principle: understand the product first, classify it second, ask questions only when necessary. Reply with ONLY one JSON object - no prose, no markdown fences.';
+const QSPEC = 'QUESTION = {"short": "2-4 word label", "text": "the question", "hint": "one short helper sentence", "why": "one sentence: how the answer changes the HS heading or subheading", "options": [{"label": "short answer", "hint": "optional short example"}]} with 2-5 mutually exclusive options specific to this product. Ask only about facts that materially change the 4- or 6-digit HS classification of THIS product. Never ask about anything already stated or answered. Do not include "Not sure" or "Other" options (they are added automatically). Use null when enough is known.';
+
+async function askClaude(prompt, model, max) {
+  const text = await window.claude.complete({ model: model || 'claude-haiku-4-5', max_tokens: max || 1200, system: SYS, messages: [{ role: 'user', content: prompt }] });
+  const m = String(text).match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('No JSON');
+  return JSON.parse(m[0]);
+}
+function normQ(q) {
+  if (!q || !q.text || !Array.isArray(q.options) || !q.options.length) return null;
+  return { short: q.short || 'Detail', text: q.text, hint: q.hint || '', why: q.why || '', options: q.options.slice(0, 5).map(o => ({ label: String(o.label || o), hint: o.hint || '' })), answer: undefined, other: '' };
+}
+function normCode(c) { const d = String(c || '').replace(/\D/g, '').padEnd(6, '0').slice(0, 6); return d.slice(0, 4) + '.' + d.slice(4, 6); }
+function sigOf(s) { return [s.desc.trim(), s.direction, s.dest, s.origin].join('|'); }
+function ctx(s) { return 'Product description: "' + s.desc.trim() + '"\nTrade direction: ' + s.direction + '\nDestination country: ' + s.dest + '\nCountry of origin: ' + (s.origin || 'not provided'); }
+function aDisp(q) { return q.answer === 'Other' ? 'Other: ' + (q.other || '-') : q.answer; }
+function qaText(qs) { return qs.filter(q => q.answer !== undefined).map((q, i) => 'Q' + (i + 1) + ' (' + q.short + '): ' + q.text + '\nA: ' + aDisp(q)).join('\n'); }
+function knownText(ai) { return ai.meta.known.map(k => k[0] + ': ' + k[1]).join('; ') || 'none'; }
+
+class Component extends DCLogic {
+  state = this.initial();
+
+  fresh(j, blank) {
+    const d = J[j];
+    return { journey: j, desc: blank ? '' : d.desc, direction: blank ? 'Import' : d.direction, dest: blank ? '' : d.dest, destQ: blank ? '' : d.dest, origin: blank ? '' : d.origin, originQ: blank ? '' : d.origin,
+      destOpen: false, originOpen: false, answers: {}, other: '', qi: 0, view: 'input', selected: null, editing: null, draft: null, note: '', submitted: false, ai: null, busy: null, error: null };
+  }
+
+  initial() {
+    const j = J[this.props.journey] ? this.props.journey : 'wine', v = this.props.view || 'input';
+    const s = this.fresh(j, v === 'blank');
+    const demo = { ...DEMO[j] };
+    if (/^q\d$/.test(v)) { s.view = 'clarify'; s.qi = +v[1] - 1; s.answers = demo; return s; }
+    if (v === 'input' || v === 'blank') return s;
+    s.answers = demo;
+    s.view = v === 'review-edit' ? 'review' : v === 'submitted' ? 'specialist' : v;
+    if (v === 'review-edit') { s.editing = pathFor(j, demo).indexOf(EDIT_DEMO[j][0]); s.draft = EDIT_DEMO[j][1]; }
+    if (v === 'submitted') { s.submitted = true; s.note = 'We only have the retail box, not the full spec sheet — please confirm the weight band.'; }
+    if (v === 'results' || v === 'saved') s.selected = cands(j, demo)[0].code;
+    return s;
+  }
+
+  load(j, blank) { this.setState(this.fresh(j, blank)); }
+
+  disp(q) { const v = this.state.answers[q]; return v === 'other' ? 'Other: ' + (this.state.other || '—') : lab(q, v); }
+
+  answer(qid, v) {
+    const s = this.state;
+    this.setState({ answers: prune(s.journey, { ...s.answers, [qid]: v }), selected: null });
+  }
+
+  model() {
+    const s = this.state;
+    if (s.journey === 'ai' && s.ai) {
+      const ai = s.ai;
+      const qs = ai.questions.map((q, i) => ({ id: i, short: q.short, text: q.text, hint: q.hint, why: q.why, answer: q.answer, other: q.other, disp: aDisp(q),
+        options: [...q.options.map(o => ({ v: o.label, label: o.label, hint: o.hint })), { v: 'Not sure', label: 'Not sure', hint: '' }, { v: 'Other', label: 'Other', hint: 'Describe it' }] }));
+      return { ai: true, meta: ai.meta, qs, cands: ai.cands || [] };
+    }
+    const j = s.journey;
+    const qs = pathFor(j, s.answers).map(id => ({ id, short: Q[id].short, text: Q[id].text, hint: Q[id].hint, why: Q[id].why, options: Q[id].options, answer: s.answers[id], other: s.other, disp: this.disp(id) }));
+    return { ai: false, meta: J[j], qs, cands: cands(j, s.answers) };
+  }
+
+  setAnswer(i, v) {
+    const s = this.state;
+    if (s.journey !== 'ai') return this.answer(this.model().qs[i].id, v);
+    const qs = s.ai.questions;
+    if (qs[i].answer === v) return;
+    const nq = qs.slice(0, i + 1).map((q, k) => k === i ? { ...q, answer: v } : q);
+    this.setState({ ai: { ...s.ai, questions: nq, done: false, cands: null }, selected: null });
+  }
+
+  setOther(i, t) {
+    const s = this.state;
+    if (s.journey !== 'ai') return this.setState({ other: t });
+    const nq = s.ai.questions.slice(0, i + 1).map((q, k) => k === i ? { ...q, other: t } : q);
+    this.setState({ ai: { ...s.ai, questions: nq, done: false, cands: null } });
+  }
+
+  async startAI() {
+    const s = this.state;
+    this.retry = () => this.startAI();
+    this.setState({ busy: 'Reading your description…', error: null });
+    try {
+      const r = await askClaude(ctx(s) + '\n\nReturn JSON: {"valid": boolean (false if this is not a description of a physical, tradeable product), "invalidReason": "short explanation if not valid", "category": "short product category, 2-5 words", "chapter": "most likely 2-digit HS chapter", "chapterName": "short chapter name", "attributes": [{"name": "...", "value": "..."}] (only classification-relevant facts explicitly stated in the description, max 6), "notAsking": "one sentence: what you will not ask because the description already covers it", "nextQuestion": QUESTION or null}\n' + QSPEC);
+      if (r.valid === false) { this.setState({ busy: null, error: r.invalidReason || 'That doesn\u2019t read like a product description. Describe a physical product.' }); this.retry = null; return; }
+      const q = normQ(r.nextQuestion);
+      const ai = { sig: sigOf(s), meta: { category: r.category || 'Product', chapter: String(r.chapter || '—').padStart(2, '0'), chapterName: r.chapterName || '', known: (r.attributes || []).slice(0, 6).map(a => [a.name, a.value]), notAsking: r.notAsking || '' },
+        questions: q ? [q] : [], done: !q, cands: null, insufficient: false, reason: '' };
+      this.setState({ busy: null, journey: 'ai', ai, qi: 0, selected: null, editing: null, view: q ? 'clarify' : 'review' });
+    } catch (e) { this.setState({ busy: null, error: 'The AI didn\u2019t respond as expected.' }); }
+  }
+
+  async nextAI() {
+    const s = this.state, ai = s.ai;
+    if (s.qi < ai.questions.length - 1) return this.setState({ qi: s.qi + 1 });
+    if (ai.done || ai.questions.length >= MAXQ) return this.setState({ view: 'review', ai: { ...ai, done: true } });
+    this.retry = () => this.nextAI();
+    this.setState({ busy: 'Choosing the next question…', error: null });
+    try {
+      const r = await askClaude(ctx(s) + '\nRecognised category: ' + ai.meta.category + '\nKnown attributes: ' + knownText(ai) + '\n\nQuestions and answers so far:\n' + qaText(ai.questions) + '\n\nAsked ' + ai.questions.length + ' of max ' + MAXQ + '. Adapt to the answers above: decide whether another answer would materially change the classification. If an answer was "Not sure", do not re-ask it. Return JSON: {"nextQuestion": QUESTION or null}\n' + QSPEC);
+      const q = normQ(r.nextQuestion), cur = this.state.ai;
+      if (q) this.setState({ busy: null, ai: { ...cur, questions: [...cur.questions, q] }, qi: s.qi + 1 });
+      else this.setState({ busy: null, ai: { ...cur, done: true }, view: 'review' });
+    } catch (e) { this.setState({ busy: null, error: 'Couldn\u2019t get the next question.' }); }
+  }
+
+  async resultsAI() {
+    const s = this.state, ai = s.ai;
+    this.setState({ view: 'results', editing: null });
+    if (ai.cands) return;
+    this.retry = () => this.resultsAI();
+    this.setState({ busy: 'Comparing possible HS codes…', error: null });
+    try {
+      const r = await askClaude(ctx(s) + '\nRecognised category: ' + ai.meta.category + '\nKnown attributes: ' + knownText(ai) + '\n\nConfirmed answers:\n' + (qaText(ai.questions) || 'None - no questions were needed.') + '\n\nSuggest up to 3 ranked candidate HS 2022 six-digit subheadings. Return JSON: {"insufficient": boolean (true only if essential information is missing so no subheading can be suggested with reasonable confidence), "reason": "one sentence if insufficient", "candidates": [{"code": "NNNN.NN", "title": "subheading description in tariff style", "fit": "strong" | "possible" | "less", "why": ["2-3 short reasons, each citing the description or a specific answer"], "refs": ["HS 2022 · Heading NN.NN", "relevant Section/Chapter Note or Explanatory Notes reference"]}]}. Rules: at most one "strong"; use "possible" when an unanswered or "Not sure" fact could change it; every "less" candidate must say why it remains relevant; never add national tariff digits; never overstate certainty.', 'claude-sonnet-4-5', 2000);
+      const list = (r.candidates || []).slice(0, 3).map(c => ({ code: normCode(c.code), title: c.title || '', fit: FIT[c.fit] ? c.fit : 'possible', why: (c.why || []).slice(0, 4), refs: (c.refs || []).slice(0, 3) }));
+      this.setState({ busy: null, ai: { ...this.state.ai, cands: list, insufficient: !!r.insufficient || !list.length, reason: r.reason || '' } });
+    } catch (e) { this.setState({ busy: null, error: 'Couldn\u2019t generate suggestions.' }); }
+  }
+
+  combo(key) {
+    const s = this.state, q = s[key + 'Q'] || '';
+    const all = q && q !== s[key] ? COUNTRIES.filter(c => c.toLowerCase().includes(q.toLowerCase())) : COUNTRIES;
+    return all.slice(0, 40).map(name => ({ name, pick: () => this.setState({ [key]: name, [key + 'Q']: name, [key + 'Open']: false }) }));
+  }
+
+  renderVals() {
+    const s = this.state, j = s.journey, set = o => this.setState(o);
+    const M = this.model(), meta = M.meta, qs = M.qs, isAI = M.ai, busy = !!s.busy;
+    const step = STEP[s.view];
+    const labels = ['Product', 'Clarify', 'Check answers', 'Suggestions', 'Specialist review', 'Saved'];
+    const steps = labels.map((label, i) => {
+      const n = i + 1, skipped = n === 5 && step === 6 && !s.submitted, done = n < step && !skipped, on = n === step;
+      return { label, opt: n === 5 ? (skipped ? 'skipped' : 'optional') : '', dot: done ? '✓' : skipped ? '–' : String(n),
+        bg: on ? 'var(--color-accent)' : done ? 'var(--color-accent-2-200)' : 'transparent',
+        color: on ? 'var(--color-neutral-100)' : done ? 'var(--color-accent-2-800)' : 'var(--color-neutral-600)',
+        border: on ? 'var(--color-accent)' : done ? 'var(--color-accent-2-200)' : 'var(--color-neutral-400)',
+        lc: on ? 'var(--color-text)' : 'var(--color-neutral-700)', w: on ? 700 : 400, line: n < 6 ? 1 : 0 };
+    });
+    const demoChips = Object.keys(J).map(k => ({ name: J[k].name, go: () => this.load(k), bg: k === j ? 'var(--color-accent)' : 'transparent', color: 'var(--color-neutral-100)' }));
+    const known = meta.known.map(([k, v]) => ({ k, v }));
+    const answerChips = qs.filter(q => q.answer !== undefined).map(q => ({ k: q.short, v: q.disp }));
+
+    const qi = Math.min(s.qi, Math.max(qs.length - 1, 0)), q = qs[qi] || null, cur = q ? q.answer : undefined;
+    const curOpt = q && !isAI ? q.options.find(o => o.v === cur) : null;
+    const options = q ? q.options.map(o => { const sel = cur === o.v; return { label: o.label, hint: o.hint, pick: () => this.setAnswer(qi, o.v),
+      border: sel ? 'var(--color-accent)' : 'var(--color-divider)', bg: sel ? 'var(--color-accent-100)' : 'var(--color-neutral-100)',
+      dotBg: sel ? 'var(--color-accent)' : 'transparent', dotBorder: sel ? 'var(--color-accent)' : 'var(--color-neutral-400)' }; }) : [];
+    const prev = qi > 0 ? qs[qi - 1] : null;
+    const isOtherSel = cur === 'other' || cur === 'Other';
+    const otherVal = q ? (q.other || '') : '';
+
+    let editOptions = [], impactTitle = '', impactText = '', hasImpact = false;
+    const eq = s.editing !== null && s.editing !== undefined ? qs[s.editing] : null;
+    if (eq) {
+      editOptions = eq.options.filter(o => o.v !== 'other' && o.v !== 'Other').map(o => { const sel = s.draft === o.v; return { label: o.label, pick: () => set({ draft: o.v }),
+        border: sel ? 'var(--color-accent)' : 'var(--color-divider)', bg: sel ? 'var(--color-accent-100)' : 'transparent' }; });
+      if (!isAI) {
+        const path = qs.map(x => x.id), tmp = { ...s.answers, [eq.id]: s.draft }, np = pathFor(j, tmp);
+        const removed = path.filter(x => !np.includes(x)), added = np.filter(x => tmp[x] === undefined);
+        hasImpact = removed.length > 0 || added.length > 0;
+        impactTitle = hasImpact ? 'This changes the classification path.' : 'Other answers stay valid.';
+        impactText = [...removed.map(x => '“' + Q[x].short + '” will no longer apply and its answer will be removed.'), ...added.map(x => 'A new question — “' + Q[x].short + '” — will need an answer.'), 'Suggestions will be reassessed.'].join(' ');
+      } else {
+        const later = qs.length - 1 - s.editing, changed = s.draft !== eq.answer;
+        hasImpact = changed && later > 0;
+        impactTitle = hasImpact ? 'Later questions depend on this answer.' : 'Nothing else depends on this answer.';
+        impactText = hasImpact ? 'The ' + later + ' question' + (later > 1 ? 's' : '') + ' after it will be removed, and the AI will decide what to ask next based on your new answer. Suggestions will be reassessed.' : 'Suggestions will be reassessed.';
+      }
+    }
+    const saveEdit = () => {
+      if (!isAI) {
+        const tmp = prune(j, { ...s.answers, [eq.id]: s.draft }), np = pathFor(j, tmp);
+        if (isComplete(j, tmp)) set({ answers: tmp, editing: null, draft: null, selected: null });
+        else set({ answers: tmp, editing: null, draft: null, selected: null, view: 'clarify', qi: np.length - 1 });
+        return;
+      }
+      const i = s.editing;
+      if (s.draft === eq.answer) return set({ editing: null, draft: null });
+      this.setAnswer(i, s.draft);
+      const later = qs.length - 1 - i;
+      set({ editing: null, draft: null, view: later > 0 ? 'clarify' : 'review', qi: i });
+    };
+
+    const list = M.cands.map((c, i) => { const sel = s.selected === c.code; return { ...c, rank: i + 1, ch: c.code.slice(0, 2), hd: c.code.slice(2, 4), sub: c.code.slice(5, 7), heading: c.code.slice(0, 4),
+      fitLabel: FIT[c.fit][0], tagClass: FIT[c.fit][1], whyHead: c.fit === 'less' ? 'Why it\u2019s still shown' : 'Why it may apply',
+      border: sel ? 'var(--color-accent)' : 'transparent', selClass: sel ? 'btn btn-primary' : 'btn btn-secondary', selLabel: sel ? '✓ Selected' : 'Select this code',
+      pick: () => set({ selected: sel ? null : c.code }) }; });
+    const selC = list.find(c => c.code === s.selected);
+    const anyUnsure = qs.some(x => x.answer === 'unsure' || x.answer === 'Not sure');
+    const insufficient = isAI && s.ai && s.ai.cands && s.ai.insufficient;
+    const notes = [];
+    if (anyUnsure) notes.push('You answered “Not sure” at least once, so fewer candidates are a strong match. A specialist review can help settle it.');
+    if (j === 'drone') notes.push('Export controls, airspace and licensing rules aren\u2019t assessed here — HS classification alone doesn\u2019t make a drone restricted.');
+    if (isAI) notes.push('These suggestions were generated live by AI for your description and haven\u2019t been checked against official nomenclature.');
+
+    return {
+      radioName: this.radioName || (this.radioName = 'dir-' + Math.random().toString(36).slice(2)),
+      showSwitcher: this.props.showSwitcher ?? true, demoChips, steps,
+      isBusy: busy, busy: s.busy || '', hasError: !!s.error, error: s.error || '', canRetry: !!this.retry,
+      retry: () => { set({ error: null }); if (this.retry) this.retry(); },
+      spinner: React.createElement('span', { style: { width: 16, height: 16, flex: 'none', borderRadius: '50%', border: '2.5px solid var(--color-accent-2-300)', borderTopColor: 'var(--color-accent-2-800)', animation: 'hsspin .8s linear infinite' } }),
+      isInput: s.view === 'input', isClarify: s.view === 'clarify' && !!q, isReview: s.view === 'review', isResults: s.view === 'results',
+      isSpecialistForm: s.view === 'specialist' && !s.submitted, isSubmitted: s.view === 'specialist' && s.submitted, isSaved: s.view === 'saved',
+      desc: s.desc, onDesc: e => set({ desc: e.target.value, error: null }),
+      isImport: s.direction === 'Import', isExport: s.direction === 'Export', setImport: () => set({ direction: 'Import' }), setExport: () => set({ direction: 'Export' }),
+      destQ: s.destQ, onDestQ: e => set({ destQ: e.target.value, dest: '', destOpen: true }), openDest: () => set({ destOpen: true }), closeDest: () => setTimeout(() => set({ destOpen: false }), 120), destOpen: s.destOpen, destList: this.combo('dest'),
+      originQ: s.originQ, onOriginQ: e => set({ originQ: e.target.value, origin: '', originOpen: true }), openOrigin: () => set({ originOpen: true }), closeOrigin: () => setTimeout(() => set({ originOpen: false }), 120), originOpen: s.originOpen, originList: this.combo('origin'),
+      cantStart: busy || !(s.desc.trim().length > 2 && s.dest), startLabel: busy ? 'Reading…' : 'Start classification',
+      start: () => {
+        const sample = Object.keys(J).find(k => J[k].desc.trim().toLowerCase() === s.desc.trim().toLowerCase());
+        if (sample) { const same = sample === j, ans = same ? s.answers : {}; set({ journey: sample, answers: ans, qi: 0, selected: null, error: null, view: same && isComplete(sample, ans) ? 'review' : 'clarify' }); return; }
+        if (s.ai && s.ai.sig === sigOf(s)) { set({ journey: 'ai', qi: 0, view: s.ai.done || !s.ai.questions.length ? 'review' : 'clarify' }); return; }
+        this.startAI();
+      },
+      category: meta.category, chapter: meta.chapter, chapterName: meta.chapterName, known, notAsking: meta.notAsking,
+      answeredList: qs.slice(0, qi).map(x => ({ q: x.short, a: x.disp })), hasAnswered: qi > 0,
+      qNum: 'Question ' + (qi + 1), hasAdapt: !!prev, adaptNote: prev ? 'Because you answered “' + prev.disp + '”' : '',
+      qText: q ? q.text : '', qHint: q ? q.hint : '', qWhy: q ? q.why : '', options,
+      showOther: isOtherSel, other: otherVal, onOther: e => this.setOther(qi, e.target.value),
+      cantContinue: busy || cur === undefined || (isOtherSel && !otherVal.trim()),
+      contLabel: busy ? 'Thinking…' : isAI ? (qi < qs.length - 1 ? 'Next question' : 'Continue') : (curOpt && !curOpt.next ? 'Check answers' : 'Next question'),
+      cont: () => isAI ? this.nextAI() : (curOpt && curOpt.next ? set({ qi: qi + 1 }) : set({ view: 'review' })),
+      back: () => qi > 0 ? set({ qi: qi - 1 }) : set({ view: 'input' }), backLabel: qi > 0 ? 'Previous question' : 'Edit description',
+      direction: s.direction, dest: s.dest || '—', originDisp: s.origin || 'Not provided',
+      toInput: () => set({ view: 'input', editing: null }),
+      noQuestions: qs.length === 0,
+      reviewRows: qs.map((x, i) => ({ n: i + 1, q: x.text, a: x.disp, hasDep: i > 0, depends: i > 0 ? 'Depends on answer ' + i : '',
+        editing: s.editing === i, notEditing: s.editing !== i, edit: () => set({ editing: i, draft: x.answer }) })),
+      editOptions, impactTitle, impactText,
+      impactBg: hasImpact ? 'var(--color-accent-100)' : 'var(--color-accent-2-100)', impactColor: hasImpact ? 'var(--color-accent-800)' : 'var(--color-accent-2-900)',
+      cancelEdit: () => set({ editing: null, draft: null }), saveEdit, cantSeeResults: busy || eq !== null,
+      backFromReview: () => qs.length ? set({ view: 'clarify', qi: qs.length - 1, editing: null }) : set({ view: 'input', editing: null }),
+      toResults: () => isAI ? this.resultsAI() : set({ view: 'results', editing: null }),
+      cands: list, hasCands: list.length > 0, isInsufficient: !!insufficient, insufficientReason: (s.ai && s.ai.reason) || 'Essential information is missing, so we can\u2019t responsibly suggest a six-digit code.',
+      natInfo: NAT[s.dest] || 'National tariff lines extend the six-digit code and vary by country.',
+      allAttrs: [...known, ...answerChips], answerChips,
+      hasNote: notes.length > 0, resultNote: notes.join(' '),
+      toReview: () => set({ view: 'review' }), toSpecialist: () => set({ view: 'specialist', submitted: false }),
+      cantConfirm: !selC, confirmHint: selC ? 'Selected: ' + selC.code : 'Select a code to confirm it',
+      confirm: () => set({ view: 'saved' }),
+      escalation: insufficient ? (s.ai.reason || 'AI could not suggest a subheading.') : anyUnsure ? 'One or more answers were “Not sure”.' : 'User requested a second opinion.',
+      note: s.note, onNote: e => set({ note: e.target.value }), noteDisp: s.note || 'No note added', submit: () => set({ submitted: true }),
+      newClass: () => this.load('wine', true),
+      selCode: selC ? selC.code : '—', selTitle: selC ? selC.title : ''
+    };
+  }
+}
+</script>
+</body>
+</html>
